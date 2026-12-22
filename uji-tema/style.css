@@ -68,6 +68,21 @@ a{color:var(--utama)}
 .kp ul{list-style:none;padding:0;margin:0;display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:#eef1fb}
 .kp ul b{color:#fff}
 .kp .btn{align-self:flex-start;background:#fff;color:#2c3c7c;border-color:#fff;font-weight:bold}
+/* Warna pembeda unit: D3 biru tua, Sarjana Terapan dan Profesi biru lavender muda */
+.kp.unit-D3{background:#232f62;border-color:#7091e6}
+.kp.unit-D3 .bar i{background:#7091e6}
+.kp.unit-STP{background:#adbbda;border-color:#ede8f5;color:#1f2340}
+.kp.unit-STP .besar small,.kp.unit-STP ul{color:#2b3155}
+.kp.unit-STP ul b{color:#1f2340}
+.kp.unit-STP .bar{background:rgba(35,47,98,.18)}
+.kp.unit-STP .bar i{background:#3d52a0}
+.kp.unit-STP .btn{background:#3d52a0;color:#fff;border-color:#3d52a0}
+td.unit-D3 .mini .bar i{background:#3d52a0}
+td.unit-STP .mini .bar i{background:#7091e6}
+th .titik{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+th.unit-D3 .titik{background:#3d52a0}
+th.unit-STP .titik{background:#7091e6}
+.seg button.unit-STP[aria-pressed=true]{background:#adbbda;color:#1f2340}
 
 /* Bagian */
 .bagian{padding:26px 0}

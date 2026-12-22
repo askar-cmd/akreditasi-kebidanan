@@ -192,7 +192,7 @@
   function vBeranda() {
     const kartu = KODE_PRODI.map(p => {
       const h = hitungProdi(p);
-      return `<article class="kp">
+      return `<article class="kp unit-${p}">
         <h2>${esc(PRODI[p])}</h2>
         <div class="besar">${h.persen}%<small>butir terpenuhi</small></div>
         <div class="bar" role="img" aria-label="${h.persen} persen"><i style="width:${h.persen}%"></i></div>
@@ -204,7 +204,7 @@
     const baris = D.kriteria.map((k, i) => `<tr>
       <td><a class="k" href="#dokumen" data-k="${k.no}"><b>Kriteria ${k.no}</b><br><span style="color:var(--muted);font-size:13.5px">${esc(k.nama)}</span></a></td>
       ${hs.map((h, j) => { const x = h.perK[i]; const pr = x.jumlah ? Math.round(x.terpenuhi * 100 / x.jumlah) : 0;
-        return `<td data-l="${esc(PRODI[KODE_PRODI[j]])}"><div class="mini" title="${x.terpenuhi} dari ${x.jumlah} butir terverifikasi; ${x.terisi} butir sudah ada unggahan"><div class="bar"><i style="width:${pr}%"></i></div><span>${x.terpenuhi}/${x.jumlah}</span></div></td>`; }).join('')}
+        return `<td class="unit-${KODE_PRODI[j]}" data-l="${esc(PRODI[KODE_PRODI[j]])}"><div class="mini" title="${x.terpenuhi} dari ${x.jumlah} butir terverifikasi; ${x.terisi} butir sudah ada unggahan"><div class="bar"><i style="width:${pr}%"></i></div><span>${x.terpenuhi}/${x.jumlah}</span></div></td>`; }).join('')}
     </tr>`).join('');
     const tindakan = [];
     if (st.hak.verifikator) {
@@ -229,7 +229,7 @@
         <div class="panel">
           <h2>Kelengkapan per kriteria</h2>
           <p class="sub">Butir terverifikasi dibanding jumlah butir dokumen pendukung pada instrumen.</p>
-          <div class="scroll"><table class="stack"><thead><tr><th>Kriteria</th>${KODE_PRODI.map(p => `<th>${esc(PRODI[p])}</th>`).join('')}</tr></thead><tbody>${baris}</tbody></table></div>
+          <div class="scroll"><table class="stack"><thead><tr><th>Kriteria</th>${KODE_PRODI.map(p => `<th class="unit-${p}"><i class="titik"></i>${esc(PRODI[p])}</th>`).join('')}</tr></thead><tbody>${baris}</tbody></table></div>
         </div>
         <div>
           <div class="panel" style="margin-bottom:22px"><h2>Perlu tindakan</h2><ul class="daftar">${tindakan.join('')}</ul></div>
@@ -306,7 +306,7 @@
     const x = h.perK[kn - 1];
     return `<div class="wrap">
       <div class="alat">
-        <div class="seg" role="group" aria-label="Unit dokumen">${KODE_PRODI.map(c => `<button data-prodi="${c}" aria-pressed="${c === p}">${esc(PRODI[c])}</button>`).join('')}</div>
+        <div class="seg" role="group" aria-label="Unit dokumen">${KODE_PRODI.map(c => `<button class="unit-${c}" data-prodi="${c}" aria-pressed="${c === p}">${esc(PRODI[c])}</button>`).join('')}</div>
         <input class="cari" id="cari" type="search" placeholder="Cari nama dokumen atau pengunggah" value="${esc(st.cari)}">
         ${bisaUnggah ? `<button class="btn utama" data-unggah="">+ Tambah dokumen</button>` : ''}
       </div>
