@@ -1,7 +1,7 @@
 :root{
   color-scheme:light dark;
   /* Tema palet biru-lavender: #3D52A0, #7091E6, #8697C4, #ADBBDA, #EDE8F5 */
-  --aksen:#7091e6; --utama:light-dark(#3d52a0,#adbbda); --utama-gelap:#3d52a0;
+  --aksen:#7091e6; --utama:light-dark(#3d52a0,#adbbda); --utama-gelap:#232f62;
   --utama-muda:light-dark(#e2e6f6,#262c4a); --biru-muda:#adbbda; --biru:light-dark(#7091e6,#8fa8ee);
   --biru-pucat:light-dark(#e8ebf8,#20263f); --lembut:#8697c4;
   --bg:light-dark(#ede8f5,#14152a); --panel:light-dark(#ffffff,#1e2038); --ink:light-dark(#1f2340,#e9e8f5);
@@ -33,7 +33,7 @@ a{color:var(--utama)}
 .akun{display:flex;align-items:center;gap:10px;font-size:14px}
 .akun .nama{text-align:right;line-height:1.25;max-width:300px}
 .akun .nama small{display:block;color:var(--muted)}
-.tabs{background:var(--utama-gelap)}
+.tabs{background:var(--utama-gelap);border-bottom:4px solid var(--aksen)}
 .tabs .wrap{display:flex;gap:4px;overflow-x:auto}
 .tabs a{color:#e6eafa;text-decoration:none;padding:12px 14px;font-size:15px;white-space:nowrap;border-bottom:3px solid transparent;display:flex;gap:6px;align-items:center}
 .tabs a:hover{color:#fff}
@@ -55,7 +55,7 @@ a{color:var(--utama)}
 :focus-visible{outline:3px solid var(--biru);outline-offset:2px}
 
 /* Pita utama beranda */
-.hero{background:linear-gradient(120deg,#2c3c7c 0%,#3d52a0 55%,#4f67b6 100%);color:#fff;padding:30px 0 34px}
+.hero{background:linear-gradient(120deg,#3d52a0 0%,#4a62b4 55%,#546dc0 100%);color:#fff;padding:30px 0 34px}
 .hero h1{font-size:clamp(26px,4vw,40px);margin-bottom:6px}
 .hero p{margin:0 0 22px;color:#e6eafa;max-width:70ch}
 .kartu-prodi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
