@@ -50,7 +50,7 @@ a{color:var(--utama)}
 .btn.utama:hover{filter:brightness(1.08)}
 .btn.bahaya{color:var(--fix);border-color:var(--fix)}
 .btn.kecil{min-height:34px;padding:4px 12px;font-size:14px}
-.btn.teks{border-color:transparent;background:transparent;color:var(--utama);padding-inline:8px}
+.btn.teks{border-color:transparent;background:transparent;color:light-dark(#3d6f94,#9cc6e3);padding-inline:8px}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 :focus-visible{outline:3px solid var(--biru);outline-offset:2px}
 
