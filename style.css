@@ -126,6 +126,11 @@ td a.k:hover{text-decoration:underline}
 .kepala-krit .lingkup{color:var(--muted);font-size:14px;margin-top:6px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .chips span{font-size:12.5px;background:light-dark(#d9dff4,#2a3150);color:light-dark(#3d52a0,#c9d3ef);border-radius:6px;padding:2px 8px}
+.chips button{font:inherit;font-size:12.5px;cursor:pointer;background:light-dark(#d9dff4,#2a3150);color:light-dark(#3d52a0,#c9d3ef);border:1px solid transparent;border-radius:6px;padding:3px 9px;min-height:30px;text-align:left}
+.chips button i{font-style:normal;font-weight:bold;margin-left:4px;opacity:.85}
+.chips button:hover{border-color:var(--utama)}
+.chips button[aria-pressed=true]{background:var(--utama);color:#fff}
+.chips button.reset{background:transparent;border-color:var(--line);color:var(--muted)}
 .ringkas{font-size:14px;color:var(--muted);text-align:right;margin-left:auto}
 .ringkas b{font-size:28px;color:var(--ink);display:block}
 .butir{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);margin:12px 0;overflow:hidden}

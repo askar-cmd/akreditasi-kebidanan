@@ -11,7 +11,7 @@
   const st = {
     token: simpanan('dak-token', null, sessionStorage),
     pengguna: null, hak: null, dokumen: [], butir: [],
-    prodi: simpanan('dak-unit', 'D3'), kriteria: Number(simpanan('dak-kriteria', 1)) || 1, cari: ''
+    prodi: simpanan('dak-unit', 'D3'), kriteria: Number(simpanan('dak-kriteria', 1)) || 1, cari: '', sub: ''
   };
 
   /* ---------- Pembantu ---------- */
@@ -318,7 +318,9 @@
     const daftar = daftarButir(p, kn);
     const bisaUnggah = st.hak.cakupan.includes(p);
     const kelola = bolehKelolaButir(p);
+    if (st.sub && !k.sub.some(x => x.split(' ')[0] === st.sub)) st.sub = '';
     const butirHtml = daftar.map(b => {
+      if (st.sub && !b.sub.includes(st.sub)) return '';
       const ds = docs.filter(d => d.butir === b.ix);
       const tampil = ds.filter(cocok);
       if (q && !tampil.length && !b.teks.toLowerCase().includes(q)) return '';
@@ -350,7 +352,11 @@
         <div>
           <h2>Kriteria ${k.no}. ${esc(k.nama)}</h2>
           <div class="lingkup">${esc(PRODI[p])} · acuan ${esc(instrumen(p).nomor)}</div>
-          <div class="chips">${k.sub.map(s => `<span>${esc(s)}</span>`).join('')}</div>
+          <div class="chips" role="group" aria-label="Saring butir menurut sub kriteria">${k.sub.map(s => {
+            const c = s.split(' ')[0], bs = daftar.filter(b => b.sub.includes(c));
+            const ok = bs.filter(b => docs.some(d => d.butir === b.ix && d.status === 'terverifikasi')).length;
+            return `<button type="button" data-sub="${esc(c)}" aria-pressed="${st.sub === c}" title="Tampilkan hanya butir sub kriteria ini">${esc(s)} <i>${ok}/${bs.length}</i></button>`;
+          }).join('')}${st.sub ? '<button type="button" class="reset" data-sub="">Tampilkan semua butir</button>' : ''}</div>
         </div>
         <div class="ringkas"><b>${x.terpenuhi}/${x.jumlah}</b>butir terpenuhi · ${x.terisi} butir sudah ada unggahan</div>
       </div>
@@ -367,7 +373,8 @@
   }
   function ikatDokumen() {
     app.querySelectorAll('[data-prodi]').forEach(b => b.onclick = () => { st.prodi = b.dataset.prodi; simpankan('dak-unit', st.prodi); render(); });
-    app.querySelectorAll('[data-krit]').forEach(b => b.onclick = () => { st.kriteria = Number(b.dataset.krit); simpankan('dak-kriteria', st.kriteria); render(); });
+    app.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { st.sub = st.sub === b.dataset.sub ? '' : b.dataset.sub; render(); });
+    app.querySelectorAll('[data-krit]').forEach(b => b.onclick = () => { st.sub = ''; st.kriteria = Number(b.dataset.krit); simpankan('dak-kriteria', st.kriteria); render(); });
     app.querySelectorAll('[data-unggah]').forEach(b => b.onclick = () => dialogUnggah({ prodi: st.prodi, kriteria: st.kriteria, butir: b.dataset.unggah === '' ? null : Number(b.dataset.unggah) }));
     app.querySelectorAll('[data-butir-baru]').forEach(b => b.onclick = () => dialogButir(st.prodi, st.kriteria, null));
     app.querySelectorAll('[data-ubah-butir]').forEach(b => b.onclick = () => dialogButir(st.prodi, st.kriteria, cariButirIx(st.prodi, st.kriteria, b.dataset.ubahButir)));
@@ -681,7 +688,7 @@
   }
   function dialogButir(p, kn, b) {
     const k = kriteria(kn), baru = !b;
-    const terpilih = b ? b.sub : [];
+    const terpilih = b ? b.sub : (st.sub ? [st.sub] : []);
     bukaDialog(`${kepala(baru ? 'Tambah butir' : 'Edit butir ' + b.no)}
       <form id="f-butir"><div class="dlg-isi">
         <div class="galat galat-dlg" hidden></div>
