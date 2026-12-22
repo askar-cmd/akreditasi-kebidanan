@@ -453,7 +453,7 @@ var INTI = (function () {
       var indeks = Number(req.indeks);
       if (!butirAktif(S, x.prodi, x.kriteria, indeks)) throw galat('Butir tidak ditemukan atau sudah dihapus.');
       var n = S.dokumenSemua().filter(function (d) { return d.prodi === x.prodi && Number(d.kriteria) === x.kriteria && Number(d.butir) === indeks; }).length;
-      if (n) throw galat('Butir ini masih memiliki ' + n + ' dokumen. Hapus dokumennya lebih dulu, atau unggah ulang ke butir lain.');
+      if (n) throw galat('Butir ini masih memiliki ' + n + ' dokumen. Hapus dokumennya lebih dulu, lalu hapus butir ini.');
       var r = cariButir(S, x.prodi, x.kriteria, indeks) ||
         { id: idButir(x.prodi, x.kriteria, indeks), prodi: x.prodi, kriteria: x.kriteria, indeks: indeks, jenis: 'ubah', teks: '', sub: '' };
       r.aktif = false; r.oleh = u.nama; r.waktu = S.sekarang();

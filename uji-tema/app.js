@@ -706,13 +706,19 @@
       const teks = document.getElementById('b-teks').value.trim();
       if (teks.length < 5) return tampilGalat('Tuliskan uraian butir dokumen pendukung.');
       if (!sub.length) return tampilGalat('Pilih sedikitnya satu sub kriteria.');
+      // Tanpa perubahan dari instrumen: simpan sebagai teks instrumen apa adanya.
+      const subAwal = b && !b.tambahan ? (((D.subButir || {})[String(kn)] || [])[b.ix] || []) : null;
+      if (subAwal && teks === b.asli && sub.slice().sort().join() === subAwal.slice().sort().join()) {
+        if (!b.diubah) { dlg.close(); return; }
+        return kirim({ kembalikan: true }, document.getElementById('b-simpan'), 'Butir kembali ke teks instrumen.');
+      }
       kirim({ teks, sub }, document.getElementById('b-simpan'), baru ? 'Butir ditambahkan.' : 'Butir diperbarui.');
     };
   }
   function dialogHapusButir(p, kn, b) {
     const n = st.dokumen.filter(d => d.prodi === p && d.kriteria === Number(kn) && d.butir === b.ix).length;
     if (n) {
-      bukaDialog(`${kepala('Butir belum dapat dihapus')}<div class="dlg-isi"><p style="margin:0">Butir ${b.no} masih memiliki ${n} dokumen. Hapus dokumennya lebih dulu, atau unggah ulang ke butir lain, lalu hapus butir ini.</p></div>
+      bukaDialog(`${kepala('Butir belum dapat dihapus')}<div class="dlg-isi"><p style="margin:0">Butir ${b.no} masih memiliki ${n} dokumen. Hapus dokumennya lebih dulu, lalu hapus butir ini.</p></div>
         <div class="dlg-kaki"><button class="btn utama" data-tutup>Mengerti</button></div>`);
       return;
     }
