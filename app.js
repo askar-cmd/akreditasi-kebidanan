@@ -10,7 +10,7 @@
 
   const st = {
     token: simpanan('dak-token', null, sessionStorage),
-    pengguna: null, hak: null, dokumen: [],
+    pengguna: null, hak: null, dokumen: [], butir: [],
     prodi: simpanan('dak-unit', 'D3'), kriteria: Number(simpanan('dak-kriteria', 1)) || 1, cari: ''
   };
 
@@ -35,7 +35,36 @@
   }
   const jenis = m => INTI.JENIS_BERKAS[m] || 'Berkas';
   const instrumen = p => D.instrumen[C.INSTRUMEN_PRODI[p]];
-  const butirDaftar = (p, k) => instrumen(p).butir[String(k)] || [];
+  /* Daftar butir yang berlaku: butir instrumen (bisa diubah atau dihapus) ditambah butir tambahan. */
+  function daftarButir(p, k) {
+    k = Number(k);
+    const dasar = instrumen(p).butir[String(k)] || [], subDasar = (D.subButir || {})[String(k)] || [];
+    const rek = {};
+    st.butir.filter(b => b.prodi === p && Number(b.kriteria) === k).forEach(b => { rek[Number(b.indeks)] = b; });
+    const daftar = [];
+    dasar.forEach((t, ix) => {
+      const r = rek[ix];
+      if (r && r.aktif === false) return;
+      daftar.push({ ix, teks: r && r.teks ? r.teks : t, asli: t, sub: r && r.sub ? String(r.sub).split(',') : (subDasar[ix] || []),
+        tambahan: false, diubah: !!(r && (r.teks || r.sub)) });
+    });
+    Object.keys(rek).map(Number).sort((a, b) => a - b).forEach(ix => {
+      const r = rek[ix];
+      if (r.jenis === 'tambah' && r.aktif !== false) daftar.push({ ix, teks: r.teks, asli: '', sub: r.sub ? String(r.sub).split(',') : [], tambahan: true, diubah: false });
+    });
+    daftar.forEach((b, i) => { b.no = i + 1; });
+    return daftar;
+  }
+  function butirTerhapus(p, k) {
+    const dasar = instrumen(p).butir[String(k)] || [];
+    return st.butir.filter(b => b.prodi === p && Number(b.kriteria) === Number(k) && b.aktif === false)
+      .map(b => ({ ix: Number(b.indeks), teks: b.teks || dasar[Number(b.indeks)] || '', tambahan: b.jenis === 'tambah' }))
+      .sort((a, b) => a.ix - b.ix);
+  }
+  const cariButirIx = (p, k, ix) => daftarButir(p, k).find(b => b.ix === Number(ix));
+  const lokasiButir = d => { if (!(d.butir >= 0)) return ', dokumen lain'; const b = cariButirIx(d.prodi, d.kriteria, d.butir); return b ? ', butir ' + b.no : ', dokumen lain'; };
+  const namaSub = (k, kode) => ((kriteria(k) || { sub: [] }).sub.find(x => x.split(' ')[0] === kode) || kode);
+  const bolehKelolaButir = p => !!(st.hak && (st.hak.kelolaButir || []).includes(p));
   const kriteria = k => D.kriteria.find(x => x.no === Number(k));
   function toast(pesan, galat) {
     const t = document.getElementById('toast');
@@ -66,10 +95,10 @@
     const docs = st.dokumen.filter(d => d.prodi === p);
     let total = 0, terpenuhi = 0, terisi = 0;
     const perK = D.kriteria.map(k => {
-      const daftar = butirDaftar(p, k.no);
+      const daftar = daftarButir(p, k.no);
       let t = 0, i = 0;
-      daftar.forEach((_, ix) => {
-        const ds = docs.filter(d => d.kriteria === k.no && d.butir === ix);
+      daftar.forEach(b => {
+        const ds = docs.filter(d => d.kriteria === k.no && d.butir === b.ix);
         if (ds.some(d => d.status === 'terverifikasi')) t++;
         if (ds.length) i++;
       });
@@ -146,11 +175,11 @@
   }
   async function muatData() {
     const h = await api('muat');
-    st.pengguna = h.pengguna; st.hak = h.hak; st.dokumen = h.dokumen;
+    st.pengguna = h.pengguna; st.hak = h.hak; st.dokumen = h.dokumen; st.butir = h.butir || [];
     if (!st.hak.cakupan.includes(st.prodi)) st.prodi = st.hak.cakupan[0];
   }
   function keluarLokal() {
-    st.token = null; st.pengguna = null; st.dokumen = [];
+    st.token = null; st.pengguna = null; st.dokumen = []; st.butir = [];
     simpankan('dak-token', null, sessionStorage);
     halamanMasuk();
   }
@@ -228,7 +257,7 @@
       <section class="bagian"><div class="wrap dua">
         <div class="panel">
           <h2>Kelengkapan per kriteria</h2>
-          <p class="sub">Butir terverifikasi dibanding jumlah butir dokumen pendukung pada instrumen.</p>
+          <p class="sub">Butir terverifikasi dibanding jumlah butir dokumen pendukung (butir instrumen ditambah butir tambahan).</p>
           <div class="scroll"><table class="stack"><thead><tr><th>Kriteria</th>${KODE_PRODI.map(p => `<th class="unit-${p}"><i class="titik"></i>${esc(PRODI[p])}</th>`).join('')}</tr></thead><tbody>${baris}</tbody></table></div>
         </div>
         <div>
@@ -245,7 +274,7 @@
   /* ---------- Baris dokumen ---------- */
   function barisDokumen(d, opsi = {}) {
     const k = kriteria(d.kriteria);
-    const lokasi = opsi.lokasi ? `<div class="meta">${esc(PRODI[d.prodi])} · Kriteria ${d.kriteria}${d.butir >= 0 ? ', butir ' + (d.butir + 1) : ', dokumen lain'}</div>` : '';
+    const lokasi = opsi.lokasi ? `<div class="meta">${esc(PRODI[d.prodi])} · Kriteria ${d.kriteria}${lokasiButir(d)}</div>` : '';
     const tombol = [
       `<button class="btn kecil" data-aksi="lihat" data-id="${esc(d.id)}">Lihat</button>`,
       d.bolehVerifikasi ? `<button class="btn kecil utama" data-aksi="verifikasi" data-id="${esc(d.id)}">Verifikasi</button>` : '',
@@ -286,23 +315,29 @@
     const q = st.cari.trim().toLowerCase();
     const cocok = d => !q || (d.nama + ' ' + d.berkasNama + ' ' + d.pengunggahNama + ' ' + d.keterangan).toLowerCase().includes(q);
     const docs = st.dokumen.filter(d => d.prodi === p && d.kriteria === kn);
-    const daftar = butirDaftar(p, kn);
+    const daftar = daftarButir(p, kn);
     const bisaUnggah = st.hak.cakupan.includes(p);
-    const butirHtml = daftar.map((teks, ix) => {
-      const ds = docs.filter(d => d.butir === ix);
+    const kelola = bolehKelolaButir(p);
+    const butirHtml = daftar.map(b => {
+      const ds = docs.filter(d => d.butir === b.ix);
       const tampil = ds.filter(cocok);
-      if (q && !tampil.length && !teks.toLowerCase().includes(q)) return '';
+      if (q && !tampil.length && !b.teks.toLowerCase().includes(q)) return '';
       const s = statusButir(ds);
+      const label = b.sub.map(c => `<span class="label-sub" title="${esc(namaSub(kn, c))}">Sub ${esc(c)}</span>`).join('') +
+        (b.tambahan ? '<span class="label-sub tambah">Butir tambahan</span>' : '') + (b.diubah ? '<span class="label-sub ubah">Diubah dari instrumen</span>' : '');
       return `<section class="butir s-${s}">
         <div class="butir-kepala">
-          <div class="no">${ix + 1}</div>
-          <div><p>${esc(teks)}</p></div>
-          <div class="kanan"><span class="pil ${s}">${labelButir[s]}</span>${bisaUnggah ? `<button class="btn kecil" data-unggah="${ix}">+ Unggah</button>` : ''}</div>
+          <div class="no">${b.no}</div>
+          <div><div class="label-butir">${label}</div><p>${esc(b.teks)}</p>
+            ${kelola ? `<div class="kelola-butir"><button class="btn kecil teks" data-ubah-butir="${b.ix}">Edit butir</button><button class="btn kecil teks" data-hapus-butir="${b.ix}" style="color:var(--fix)">Hapus butir</button></div>` : ''}</div>
+          <div class="kanan"><span class="pil ${s}">${labelButir[s]}</span>${bisaUnggah ? `<button class="btn kecil" data-unggah="${b.ix}">+ Unggah</button>` : ''}</div>
         </div>
         ${tampil.length ? `<div class="dok-list">${tampil.map(d => barisDokumen(d)).join('')}</div>` : ''}
       </section>`;
     }).join('');
-    const lain = docs.filter(d => d.butir < 0 || d.butir >= daftar.length).filter(cocok);
+    const ixTampil = daftar.map(b => b.ix);
+    const lain = docs.filter(d => !ixTampil.includes(d.butir)).filter(cocok);
+    const terhapus = kelola ? butirTerhapus(p, kn) : [];
     const x = h.perK[kn - 1];
     return `<div class="wrap">
       <div class="alat">
@@ -320,6 +355,8 @@
         <div class="ringkas"><b>${x.terpenuhi}/${x.jumlah}</b>butir terpenuhi · ${x.terisi} butir sudah ada unggahan</div>
       </div>
       ${butirHtml || '<div class="kosong-besar">Tidak ada yang cocok dengan pencarian.</div>'}
+      ${kelola ? `<div class="tambah-butir"><button class="btn" data-butir-baru>+ Tambah butir pada Kriteria ${kn}</button>
+        ${terhapus.length ? `<details class="butir-dihapus"><summary>Butir yang dihapus (${terhapus.length})</summary><ul>${terhapus.map(t => `<li><span>${esc(t.teks)}${t.tambahan ? ' <small>(butir tambahan)</small>' : ''}</span><button class="btn kecil" data-pulihkan-butir="${t.ix}">Pulihkan</button></li>`).join('')}</ul></details>` : ''}</div>` : ''}
       <section class="butir">
         <div class="butir-kepala"><div class="no">+</div><div><p><b>Dokumen lain pada kriteria ini</b><br><span style="color:var(--muted);font-size:14px">Daftar instrumen bersifat "tidak terbatas pada"; dokumen tambahan diunggah di sini.</span></p></div>
         <div class="kanan">${bisaUnggah ? `<button class="btn kecil" data-unggah="-1">+ Unggah</button>` : ''}</div></div>
@@ -332,6 +369,14 @@
     app.querySelectorAll('[data-prodi]').forEach(b => b.onclick = () => { st.prodi = b.dataset.prodi; simpankan('dak-unit', st.prodi); render(); });
     app.querySelectorAll('[data-krit]').forEach(b => b.onclick = () => { st.kriteria = Number(b.dataset.krit); simpankan('dak-kriteria', st.kriteria); render(); });
     app.querySelectorAll('[data-unggah]').forEach(b => b.onclick = () => dialogUnggah({ prodi: st.prodi, kriteria: st.kriteria, butir: b.dataset.unggah === '' ? null : Number(b.dataset.unggah) }));
+    app.querySelectorAll('[data-butir-baru]').forEach(b => b.onclick = () => dialogButir(st.prodi, st.kriteria, null));
+    app.querySelectorAll('[data-ubah-butir]').forEach(b => b.onclick = () => dialogButir(st.prodi, st.kriteria, cariButirIx(st.prodi, st.kriteria, b.dataset.ubahButir)));
+    app.querySelectorAll('[data-hapus-butir]').forEach(b => b.onclick = () => dialogHapusButir(st.prodi, st.kriteria, cariButirIx(st.prodi, st.kriteria, b.dataset.hapusButir)));
+    app.querySelectorAll('[data-pulihkan-butir]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      try { const h = await api('pulihkanButir', { prodi: st.prodi, kriteria: st.kriteria, indeks: Number(b.dataset.pulihkanButir) }); gantiButir(h.butir); toast('Butir dipulihkan.'); render(); }
+      catch (err) { toast(err.message, true); b.disabled = false; }
+    });
     const c = document.getElementById('cari');
     c.oninput = () => { st.cari = c.value; const pos = c.selectionStart; render(); const c2 = document.getElementById('cari'); c2.focus(); c2.setSelectionRange(pos, pos); };
     const t = app.querySelector('.krit-tab [aria-pressed=true]');
@@ -411,6 +456,7 @@
           <li style="margin-bottom:10px"><b>Unggah dokumen</b> pada butir yang sesuai, atau pada "Dokumen lain" bila tidak ada butir yang cocok. Isi nama dokumen yang jelas, misalnya "SK Tim Kurikulum 2025".</li>
           <li style="margin-bottom:10px"><b>Verifikator memeriksa.</b> Status berubah menjadi Terverifikasi, atau Perlu perbaikan disertai catatan.</li>
           <li style="margin-bottom:10px"><b>Perbaiki dan unggah ulang</b> dari menu Dokumen Saya. Versi lama tetap tersimpan di Riwayat.</li>
+          <li style="margin-bottom:10px"><b>Kelola butir</b> (Pj. Gugus Mutu Jurusan dan Kaprodi): pada Dokumen Prodi, tekan "Tambah butir" di bawah daftar butir, atau "Edit butir" dan "Hapus butir" pada butir yang dimaksud. Setiap butir diberi label sub kriteria tempatnya masuk. Butir yang masih memiliki dokumen tidak dapat dihapus, dan butir yang dihapus dapat dipulihkan.</li>
           <li><b>Pantau kesiapan</b> di Beranda: satu butir dihitung terpenuhi bila sedikitnya satu dokumennya terverifikasi.</li>
         </ol>
         <p class="sub" style="margin-top:16px">Berkas yang diterima: PDF, Word, Excel, PowerPoint, JPG, dan PNG, paling besar ${C.MAKS_MB} MB per berkas${PRATINJAU_AKTIF ? ' (pada mode pratinjau 5 MB)' : ''}.</p>
@@ -491,8 +537,8 @@
       <div class="dlg-kaki"><button type="button" class="btn" data-tutup>Batal</button><button class="btn utama" id="u-kirim">Unggah</button></div></form>`);
     const sp = document.getElementById('u-prodi'), sk = document.getElementById('u-krit'), sb = document.getElementById('u-butir');
     const isiButir = pilih => {
-      const daftar = butirDaftar(sp.value, sk.value);
-      sb.innerHTML = '<option value="">Pilih butir...</option>' + daftar.map((t, i) => `<option value="${i}" ${pilih === i ? 'selected' : ''}>${i + 1}. ${esc(t.length > 110 ? t.slice(0, 107) + '...' : t)}</option>`).join('') +
+      const daftar = daftarButir(sp.value, sk.value);
+      sb.innerHTML = '<option value="">Pilih butir...</option>' + daftar.map(b => `<option value="${b.ix}" ${pilih === b.ix ? 'selected' : ''}>${b.no}. ${b.sub.length ? '[Sub ' + esc(b.sub.join(', ')) + '] ' : ''}${esc(b.teks.length > 100 ? b.teks.slice(0, 97) + '...' : b.teks)}</option>`).join('') +
         `<option value="-1" ${pilih === -1 ? 'selected' : ''}>Dokumen lain (di luar daftar)</option>`;
     };
     isiButir(awal.butir);
@@ -572,9 +618,9 @@
     bukaDialog(`${kepala('Verifikasi dokumen')}
       <form id="f-verif"><div class="dlg-isi">
         <div class="galat galat-dlg" hidden></div>
-        <div class="info"><b>${esc(d.nama)}</b><br>${esc(PRODI[d.prodi])} · Kriteria ${d.kriteria}${d.butir >= 0 ? ', butir ' + (d.butir + 1) : ', dokumen lain'}<br>
+        <div class="info"><b>${esc(d.nama)}</b><br>${esc(PRODI[d.prodi])} · Kriteria ${d.kriteria}${lokasiButir(d)}<br>
           ${esc(d.berkasNama)} · versi ${d.versi} · diunggah ${esc(d.pengunggahNama)}, ${tgl(d.diperbarui)}</div>
-        ${d.butir >= 0 ? `<p style="font-size:14px;color:var(--muted);margin:0 0 14px">Butir instrumen: ${esc(butirDaftar(d.prodi, d.kriteria)[d.butir] || '')}</p>` : ''}
+        ${cariButirIx(d.prodi, d.kriteria, d.butir) ? `<p style="font-size:14px;color:var(--muted);margin:0 0 14px">Butir: ${esc(cariButirIx(d.prodi, d.kriteria, d.butir).teks)}</p>` : ''}
         <p style="margin:0 0 14px"><button type="button" class="btn kecil" id="v-lihat">Lihat berkas</button></p>
         <div class="pilihan" role="radiogroup" aria-label="Keputusan">
           <label><input type="radio" name="kep" value="setuju"> <span><b>Sesuai</b><br><small>Dokumen memenuhi butir yang dimaksud.</small></span></label>
@@ -628,6 +674,53 @@
       await api('hapus', { id: d.id }); st.dokumen = st.dokumen.filter(x => x.id !== d.id); toast('Dokumen dihapus.'); render();
     });
   }
+  /* ---------- Kelola butir dokumen pendukung ---------- */
+  function gantiButir(b) {
+    const i = st.butir.findIndex(x => x.id === b.id);
+    if (i >= 0) st.butir[i] = b; else st.butir.push(b);
+  }
+  function dialogButir(p, kn, b) {
+    const k = kriteria(kn), baru = !b;
+    const terpilih = b ? b.sub : [];
+    bukaDialog(`${kepala(baru ? 'Tambah butir' : 'Edit butir ' + b.no)}
+      <form id="f-butir"><div class="dlg-isi">
+        <div class="galat galat-dlg" hidden></div>
+        <div class="info">${esc(PRODI[p])} · Kriteria ${k.no}. ${esc(k.nama)}</div>
+        ${b && !b.tambahan ? `<p style="font-size:14px;color:var(--muted);margin:0 0 14px"><b>Teks asli instrumen:</b> ${esc(b.asli)}</p>` : ''}
+        <label class="f">Uraian butir dokumen pendukung<textarea id="b-teks" maxlength="600" required placeholder="Contoh: SK tim penyusun kurikulum dan daftar hadir rapat">${esc(b ? b.teks : '')}</textarea></label>
+        <fieldset class="f-sub"><legend>Masuk ke sub kriteria <small>(boleh lebih dari satu)</small></legend>
+          ${k.sub.map(s => { const c = s.split(' ')[0]; return `<label><input type="checkbox" name="b-sub" value="${esc(c)}" ${terpilih.includes(c) || (baru && k.sub.length === 1) ? 'checked' : ''}> <span>${esc(s)}</span></label>`; }).join('')}
+        </fieldset>
+      </div>
+      <div class="dlg-kaki">${b && b.diubah ? '<button type="button" class="btn teks" id="b-asli">Kembalikan ke teks instrumen</button>' : ''}<button type="button" class="btn" data-tutup>Batal</button><button class="btn utama" id="b-simpan">${baru ? 'Tambah butir' : 'Simpan'}</button></div></form>`);
+    const kirim = async (data, tombol, pesan) => {
+      tombol.disabled = true;
+      try { const h = await api('simpanButir', Object.assign({ prodi: p, kriteria: kn, indeks: b ? b.ix : null }, data)); gantiButir(h.butir); dlg.close(); toast(pesan); render(); }
+      catch (err) { tampilGalat(err.message); tombol.disabled = false; }
+    };
+    const asli = document.getElementById('b-asli');
+    if (asli) asli.onclick = () => kirim({ kembalikan: true }, asli, 'Butir kembali ke teks instrumen.');
+    document.getElementById('f-butir').onsubmit = e => {
+      e.preventDefault();
+      const sub = [...dlg.querySelectorAll('input[name=b-sub]:checked')].map(x => x.value);
+      const teks = document.getElementById('b-teks').value.trim();
+      if (teks.length < 5) return tampilGalat('Tuliskan uraian butir dokumen pendukung.');
+      if (!sub.length) return tampilGalat('Pilih sedikitnya satu sub kriteria.');
+      kirim({ teks, sub }, document.getElementById('b-simpan'), baru ? 'Butir ditambahkan.' : 'Butir diperbarui.');
+    };
+  }
+  function dialogHapusButir(p, kn, b) {
+    const n = st.dokumen.filter(d => d.prodi === p && d.kriteria === Number(kn) && d.butir === b.ix).length;
+    if (n) {
+      bukaDialog(`${kepala('Butir belum dapat dihapus')}<div class="dlg-isi"><p style="margin:0">Butir ${b.no} masih memiliki ${n} dokumen. Hapus dokumennya lebih dulu, atau unggah ulang ke butir lain, lalu hapus butir ini.</p></div>
+        <div class="dlg-kaki"><button class="btn utama" data-tutup>Mengerti</button></div>`);
+      return;
+    }
+    dialogKonfirmasi(`Hapus butir ${b.no}?`, `"${b.teks}" tidak lagi tampil dan tidak dihitung dalam kesiapan. Butir dapat dipulihkan dari daftar Butir yang dihapus.`, 'Hapus butir', async () => {
+      const h = await api('hapusButir', { prodi: p, kriteria: kn, indeks: b.ix }); gantiButir(h.butir); toast('Butir dihapus.'); render();
+    });
+  }
+
   async function dialogRiwayat(d) {
     bukaDialog(`${kepala('Riwayat dokumen')}<div class="dlg-isi"><div class="memuat">Memuat riwayat...</div></div>`);
     try {

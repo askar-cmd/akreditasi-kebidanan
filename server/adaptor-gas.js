@@ -26,6 +26,7 @@ var SHEET_PENGGUNA = 'Pengguna';
 var SHEET_DOKUMEN = 'Dokumen';
 var SHEET_RIWAYAT = 'Riwayat';
 var SHEET_IMPOR = 'Impor Akun';
+var SHEET_BUTIR = 'Butir';
 var JUDUL_IMPOR = ['Nama Lengkap', 'ID Pengguna (NIDN untuk akun dosen, NIP untuk akun pejabat/tendik)', 'Peran', 'Program Studi', 'Hasil Impor'];
 
 var KOLOM = {};
@@ -43,6 +44,12 @@ KOLOM[SHEET_DOKUMEN] = [
 KOLOM[SHEET_RIWAYAT] = [
   ['idDokumen', 'ID Dokumen'], ['waktu', 'Waktu'], ['oleh', 'Oleh'], ['peran', 'Peran'], ['aksi', 'Aksi'],
   ['catatan', 'Catatan'], ['fileId', 'ID Berkas Drive'], ['versi', 'Versi']];
+
+// Perubahan daftar butir dokumen pendukung: butir tambahan, ubahan teks atau sub kriteria, dan butir yang dihapus.
+KOLOM[SHEET_BUTIR] = [
+  ['id', 'ID Butir'], ['prodi', 'Unit'], ['kriteria', 'Kriteria'], ['indeks', 'No. Butir (0 = butir 1)'],
+  ['jenis', 'Jenis (tambah/ubah)'], ['teks', 'Uraian Butir (kosong = teks instrumen)'], ['sub', 'Sub Kriteria (kosong = bawaan)'],
+  ['aktif', 'Aktif'], ['oleh', 'Diubah Oleh'], ['waktu', 'Waktu']];
 
 /* =================== Fungsi yang dijalankan pemilik =================== */
 
@@ -200,6 +207,9 @@ function penyimpanan_() {
       hapusBaris_(SHEET_DOKUMEN, 'id', id);
     },
 
+    butirSemua: function () { return bacaSemua_(SHEET_BUTIR); },
+    butirSimpan: function (b) { simpanBaris_(SHEET_BUTIR, 'id', b); },
+
     riwayatTambah: function (r) {
       tambahBaris_(ambilSheet_(SHEET_RIWAYAT), KOLOM[SHEET_RIWAYAT].map(function (k) { return keSel_(r[k[0]]); }));
     },
@@ -248,6 +258,7 @@ function ambilSpreadsheet_(bolehBuat) {
   siapkanSheet_(ss.insertSheet(), SHEET_RIWAYAT);
   siapkanSheet_(ss.insertSheet(), SHEET_PENGGUNA);
   siapkanImpor_(ss.insertSheet());
+  siapkanSheet_(ss.insertSheet(), SHEET_BUTIR);
   props.setProperty('SPREADSHEET_ID', ss.getId());
   return ss;
 }
@@ -272,7 +283,7 @@ function keSel_(v) {
 }
 function dariSel_(k, v) {
   if (k === 'aktif' || k === 'wajibGantiPin') return v === 'YA';
-  if (k === 'kriteria' || k === 'butir' || k === 'versi' || k === 'berkasUkuran') return v === '' ? 0 : Number(v);
+  if (k === 'kriteria' || k === 'butir' || k === 'versi' || k === 'berkasUkuran' || k === 'indeks') return v === '' ? 0 : Number(v);
   return v;
 }
 function bacaSemua_(nama) {

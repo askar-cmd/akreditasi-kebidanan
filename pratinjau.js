@@ -130,6 +130,13 @@ var PRATINJAU = (function () {
       simpan();
     },
     dokumenHapus: function (id) { db.dokumen = db.dokumen.filter(function (d) { return d.id !== id; }); simpan(); },
+    butirSemua: function () { return salin(db.butir || []); },
+    butirSimpan: function (b) {
+      db.butir = db.butir || [];
+      var i = db.butir.map(function (x) { return x.id; }).indexOf(b.id);
+      if (i >= 0) db.butir[i] = salin(b); else db.butir.push(salin(b));
+      simpan();
+    },
     riwayatTambah: function (r) { db.riwayat.push(salin(r)); simpan(); },
     riwayatDokumen: function (id) { return salin(db.riwayat.filter(function (r) { return r.idDokumen === id; })); },
     berkasSimpan: function (prodi, kriteria, nama, mime, data) {

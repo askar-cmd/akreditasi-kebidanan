@@ -134,6 +134,21 @@ td a.k:hover{text-decoration:underline}
 .butir-kepala .no{flex:none;width:32px;height:32px;border-radius:8px;background:var(--utama-muda);color:var(--utama);display:grid;place-items:center;font-weight:bold;font-size:14px}
 .butir-kepala p{margin:4px 0 0;font-size:15.5px}
 .butir-kepala .kanan{flex:none;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.label-butir{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+.label-sub{font-size:12px;font-weight:bold;background:light-dark(#d9dff4,#2a3150);color:light-dark(#3d52a0,#c9d3ef);border-radius:6px;padding:1px 8px;cursor:default}
+.label-sub.tambah{background:light-dark(#e6e1f3,#2e2744);color:light-dark(#5a4a8c,#cbbff0)}
+.label-sub.ubah{background:var(--wait-bg);color:var(--wait)}
+.kelola-butir{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 0 -8px}
+.tambah-butir{margin:6px 0 18px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.tambah-butir>.btn{border-style:dashed;border-color:var(--aksen);color:var(--utama);font-weight:bold}
+.butir-dihapus{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px}
+.butir-dihapus summary{cursor:pointer;color:var(--muted);font-size:14.5px}
+.butir-dihapus ul{list-style:none;margin:8px 0 0;padding:0}
+.butir-dihapus li{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}
+.f-sub{border:1px solid var(--line);border-radius:10px;padding:10px 14px 4px;margin:0 0 14px}
+.f-sub legend{font-weight:bold;font-size:15px;padding:0 4px}
+.f-sub legend small{font-weight:normal;color:var(--muted)}
+.f-sub label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:15px;cursor:pointer}
 .butir.s-terverifikasi .no{background:var(--ok-bg);color:var(--ok)}
 .dok-list{border-top:1px solid var(--line)}
 .dok{padding:12px 16px 12px 64px;border-bottom:1px dashed var(--line)}

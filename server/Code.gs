@@ -26,6 +26,7 @@ var SHEET_PENGGUNA = 'Pengguna';
 var SHEET_DOKUMEN = 'Dokumen';
 var SHEET_RIWAYAT = 'Riwayat';
 var SHEET_IMPOR = 'Impor Akun';
+var SHEET_BUTIR = 'Butir';
 var JUDUL_IMPOR = ['Nama Lengkap', 'ID Pengguna (NIDN untuk akun dosen, NIP untuk akun pejabat/tendik)', 'Peran', 'Program Studi', 'Hasil Impor'];
 
 var KOLOM = {};
@@ -43,6 +44,12 @@ KOLOM[SHEET_DOKUMEN] = [
 KOLOM[SHEET_RIWAYAT] = [
   ['idDokumen', 'ID Dokumen'], ['waktu', 'Waktu'], ['oleh', 'Oleh'], ['peran', 'Peran'], ['aksi', 'Aksi'],
   ['catatan', 'Catatan'], ['fileId', 'ID Berkas Drive'], ['versi', 'Versi']];
+
+// Perubahan daftar butir dokumen pendukung: butir tambahan, ubahan teks atau sub kriteria, dan butir yang dihapus.
+KOLOM[SHEET_BUTIR] = [
+  ['id', 'ID Butir'], ['prodi', 'Unit'], ['kriteria', 'Kriteria'], ['indeks', 'No. Butir (0 = butir 1)'],
+  ['jenis', 'Jenis (tambah/ubah)'], ['teks', 'Uraian Butir (kosong = teks instrumen)'], ['sub', 'Sub Kriteria (kosong = bawaan)'],
+  ['aktif', 'Aktif'], ['oleh', 'Diubah Oleh'], ['waktu', 'Waktu']];
 
 /* =================== Fungsi yang dijalankan pemilik =================== */
 
@@ -200,6 +207,9 @@ function penyimpanan_() {
       hapusBaris_(SHEET_DOKUMEN, 'id', id);
     },
 
+    butirSemua: function () { return bacaSemua_(SHEET_BUTIR); },
+    butirSimpan: function (b) { simpanBaris_(SHEET_BUTIR, 'id', b); },
+
     riwayatTambah: function (r) {
       tambahBaris_(ambilSheet_(SHEET_RIWAYAT), KOLOM[SHEET_RIWAYAT].map(function (k) { return keSel_(r[k[0]]); }));
     },
@@ -248,6 +258,7 @@ function ambilSpreadsheet_(bolehBuat) {
   siapkanSheet_(ss.insertSheet(), SHEET_RIWAYAT);
   siapkanSheet_(ss.insertSheet(), SHEET_PENGGUNA);
   siapkanImpor_(ss.insertSheet());
+  siapkanSheet_(ss.insertSheet(), SHEET_BUTIR);
   props.setProperty('SPREADSHEET_ID', ss.getId());
   return ss;
 }
@@ -272,7 +283,7 @@ function keSel_(v) {
 }
 function dariSel_(k, v) {
   if (k === 'aktif' || k === 'wajibGantiPin') return v === 'YA';
-  if (k === 'kriteria' || k === 'butir' || k === 'versi' || k === 'berkasUkuran') return v === '' ? 0 : Number(v);
+  if (k === 'kriteria' || k === 'butir' || k === 'versi' || k === 'berkasUkuran' || k === 'indeks') return v === '' ? 0 : Number(v);
   return v;
 }
 function bacaSemua_(nama) {
@@ -372,6 +383,13 @@ var INTI = (function () {
     'image/png': 'Gambar'
   };
   var MAKS_PERCOBAAN = 5;
+  // Kode sub kriteria dan jumlah butir dokumen pendukung bawaan instrumen per kriteria
+  // (D3 dan Sarjana Kebidanan/Profesi Bidan sama jumlahnya). Dipakai untuk fitur kelola butir.
+  var SUB_KRITERIA = {
+    1: ['1.1'], 2: ['2.1', '2.2', '2.3', '2.4', '2.5'], 3: ['3.1', '3.2', '3.3', '3.4'], 4: ['4.1', '4.2', '4.3', '4.4'],
+    5: ['5.1', '5.2', '5.3', '5.4', '5.5', '5.6'], 6: ['6.1', '6.2', '6.3', '6.4'], 7: ['7.1'], 8: ['8.1', '8.2', '8.3']
+  };
+  var BUTIR_DASAR = { 1: 5, 2: 13, 3: 10, 4: 9, 5: 18, 6: 14, 7: 7, 8: 9 };
 
   function galat(pesan, kode) { var e = new Error(pesan); e.code = kode || 'GALAT'; return e; }
   function teks(v, maks) {
@@ -458,6 +476,33 @@ var INTI = (function () {
     return d.pengunggahId === u.id && d.status !== 'terverifikasi';
   }
 
+  /* ---------- Butir dokumen pendukung (tambah, ubah, hapus) ---------- */
+  function unitKelolaButir(u) {
+    if (u.peran === 'pjgm') return Object.keys(PRODI);
+    if (u.peran === 'kaprodi' && unitDari(u.prodi)) return [unitDari(u.prodi)];
+    return [];
+  }
+  function idButir(prodi, kriteria, indeks) { return prodi + '-' + kriteria + '-' + indeks; }
+  function cariButir(S, prodi, kriteria, indeks) {
+    var id = idButir(prodi, kriteria, indeks);
+    return S.butirSemua().filter(function (b) { return b.id === id; })[0] || null;
+  }
+  // Butir masih tampil: butir instrumen yang tidak dihapus, atau butir tambahan yang aktif.
+  function butirAktif(S, prodi, kriteria, indeks) {
+    if (!(indeks >= 0)) return false;
+    var r = cariButir(S, prodi, kriteria, indeks);
+    if (indeks < BUTIR_DASAR[kriteria]) return !(r && r.aktif === false);
+    return !!(r && r.jenis === 'tambah' && r.aktif !== false);
+  }
+  function cekKelolaButir(S, req, u) {
+    var prodi = teks(req.prodi, 5);
+    if (!PRODI[prodi]) throw galat('Unit dokumen tidak dikenal.');
+    if (unitKelolaButir(u).indexOf(prodi) < 0) throw galat('Butir hanya dapat dikelola oleh Pj. Gugus Mutu Jurusan atau Kaprodi unit ini.');
+    var kriteria = Number(req.kriteria);
+    if (!(kriteria >= 1 && kriteria <= 8)) throw galat('Pilih kriteria 1 sampai 8.');
+    return { prodi: prodi, kriteria: kriteria };
+  }
+
   function publikPengguna(u) {
     return { id: u.id, nama: u.nama, login: u.login, peran: u.peran, prodi: u.prodi, aktif: u.aktif !== false, wajibGantiPin: !!u.wajibGantiPin };
   }
@@ -466,7 +511,8 @@ var INTI = (function () {
       cakupan: cakupanProdi(u),
       verifikator: u.peran === 'pjgm' || u.peran === 'kaprodi',
       pimpinan: PERAN_PIMPINAN.indexOf(u.peran) >= 0,
-      admin: u.peran === 'pjgm'
+      admin: u.peran === 'pjgm',
+      kelolaButir: unitKelolaButir(u)
     };
   }
   function lengkapiDokumen(u, d) {
@@ -545,7 +591,7 @@ var INTI = (function () {
     muat: function (S, req) {
       var u = penggunaDariToken(S, req.token);
       var docs = S.dokumenSemua().map(function (d) { return lengkapiDokumen(u, d); });
-      return { pengguna: publikPengguna(u), hak: hakPengguna(u), dokumen: docs, waktu: S.sekarang() };
+      return { pengguna: publikPengguna(u), hak: hakPengguna(u), dokumen: docs, butir: S.butirSemua(), waktu: S.sekarang() };
     },
 
     unggah: function (S, req) {
@@ -556,7 +602,8 @@ var INTI = (function () {
       var kriteria = Number(req.kriteria);
       if (!(kriteria >= 1 && kriteria <= 8)) throw galat('Pilih kriteria 1 sampai 8.');
       var butir = req.butir === '' || req.butir == null ? -1 : Number(req.butir);
-      if (isNaN(butir)) butir = -1;
+      if (isNaN(butir) || butir < 0) butir = -1;
+      if (butir >= 0 && !butirAktif(S, prodi, kriteria, butir)) throw galat('Butir dokumen pendukung ini sudah dihapus. Muat ulang halaman lalu pilih butir lain.');
       var nama = teks(req.nama, 200);
       if (nama.length < 3) throw galat('Nama dokumen wajib diisi.');
       var b = cekBerkas(req.berkas, S.maksByte);
@@ -705,6 +752,61 @@ var INTI = (function () {
       return { pengguna: publikPengguna(lama), pinAwal: akunBaru ? PIN_AWAL : '' };
     },
 
+    simpanButir: function (S, req) {
+      var u = penggunaDariToken(S, req.token);
+      var x = cekKelolaButir(S, req, u);
+      var kodeSah = SUB_KRITERIA[x.kriteria];
+      var sub = (Array.isArray(req.sub) ? req.sub : []).map(function (c) { return teks(c, 5); })
+        .filter(function (c, i, a) { return kodeSah.indexOf(c) >= 0 && a.indexOf(c) === i; });
+      var isi = teks(req.teks, 600);
+      var baru = req.indeks === '' || req.indeks == null;
+      var r;
+      if (baru) {
+        if (isi.length < 5) throw galat('Tuliskan uraian butir dokumen pendukung.');
+        if (!sub.length) throw galat('Pilih sedikitnya satu sub kriteria.');
+        var maks = BUTIR_DASAR[x.kriteria] - 1;
+        S.butirSemua().forEach(function (b) { if (b.prodi === x.prodi && b.kriteria === x.kriteria && b.indeks > maks) maks = b.indeks; });
+        r = { id: idButir(x.prodi, x.kriteria, maks + 1), prodi: x.prodi, kriteria: x.kriteria, indeks: maks + 1, jenis: 'tambah' };
+      } else {
+        var indeks = Number(req.indeks);
+        if (!butirAktif(S, x.prodi, x.kriteria, indeks)) throw galat('Butir tidak ditemukan atau sudah dihapus.');
+        r = cariButir(S, x.prodi, x.kriteria, indeks) ||
+          { id: idButir(x.prodi, x.kriteria, indeks), prodi: x.prodi, kriteria: x.kriteria, indeks: indeks, jenis: 'ubah' };
+        if (req.kembalikan && r.jenis === 'ubah') { isi = ''; sub = []; }
+        else {
+          if (isi.length < 5) throw galat('Tuliskan uraian butir dokumen pendukung.');
+          if (!sub.length) throw galat('Pilih sedikitnya satu sub kriteria.');
+        }
+      }
+      r.teks = isi; r.sub = sub.join(','); r.aktif = true; r.oleh = u.nama; r.waktu = S.sekarang();
+      S.butirSimpan(r);
+      return { butir: r };
+    },
+
+    hapusButir: function (S, req) {
+      var u = penggunaDariToken(S, req.token);
+      var x = cekKelolaButir(S, req, u);
+      var indeks = Number(req.indeks);
+      if (!butirAktif(S, x.prodi, x.kriteria, indeks)) throw galat('Butir tidak ditemukan atau sudah dihapus.');
+      var n = S.dokumenSemua().filter(function (d) { return d.prodi === x.prodi && Number(d.kriteria) === x.kriteria && Number(d.butir) === indeks; }).length;
+      if (n) throw galat('Butir ini masih memiliki ' + n + ' dokumen. Hapus dokumennya lebih dulu, atau unggah ulang ke butir lain.');
+      var r = cariButir(S, x.prodi, x.kriteria, indeks) ||
+        { id: idButir(x.prodi, x.kriteria, indeks), prodi: x.prodi, kriteria: x.kriteria, indeks: indeks, jenis: 'ubah', teks: '', sub: '' };
+      r.aktif = false; r.oleh = u.nama; r.waktu = S.sekarang();
+      S.butirSimpan(r);
+      return { butir: r };
+    },
+
+    pulihkanButir: function (S, req) {
+      var u = penggunaDariToken(S, req.token);
+      var x = cekKelolaButir(S, req, u);
+      var r = cariButir(S, x.prodi, x.kriteria, Number(req.indeks));
+      if (!r || r.aktif !== false) throw galat('Butir tidak ditemukan di daftar butir yang dihapus.');
+      r.aktif = true; r.oleh = u.nama; r.waktu = S.sekarang();
+      S.butirSimpan(r);
+      return { butir: r };
+    },
+
     resetPin: function (S, req) {
       var u = penggunaDariToken(S, req.token);
       if (u.peran !== 'pjgm') throw galat('Menu ini khusus Pj. Gugus Mutu Jurusan.');
@@ -725,7 +827,7 @@ var INTI = (function () {
   }
 
   return {
-    PRODI: PRODI, PRODI_PENGGUNA: PRODI_PENGGUNA, unitDari: unitDari, PERAN: PERAN, PERAN_JURUSAN: PERAN_JURUSAN, PIN_AWAL: PIN_AWAL, STATUS: STATUS, JENIS_BERKAS: JENIS_BERKAS, AKSI_BACA: AKSI_BACA,
+    PRODI: PRODI, PRODI_PENGGUNA: PRODI_PENGGUNA, unitDari: unitDari, PERAN: PERAN, PERAN_JURUSAN: PERAN_JURUSAN, PIN_AWAL: PIN_AWAL, STATUS: STATUS, JENIS_BERKAS: JENIS_BERKAS, AKSI_BACA: AKSI_BACA, SUB_KRITERIA: SUB_KRITERIA, BUTIR_DASAR: BUTIR_DASAR,
     jalankan: jalankan, hashPin: hashPin, acak: acak, buatPin: buatPin, normalLogin: normalLogin, sha256: sha256
   };
 })();
