@@ -123,8 +123,12 @@ function siapkanImpor_(sheet) {
 /** Membuat PIN baru untuk akun Pj. Gugus Mutu pertama (bila lupa PIN). */
 function resetPinAdmin() {
   var S = penyimpanan_();
-  var admin = S.penggunaSemua().filter(function (u) { return u.peran === 'pjgm'; })[0];
+  // Utamakan akun admin bawaan (ID pengguna "admin"), agar PIN akun Pj. Gugus Mutu lain tidak ikut tereset.
+  var semua = S.penggunaSemua();
+  var admin = semua.filter(function (u) { return u.id === 'U-ADMIN' || u.login === 'admin'; })[0] ||
+    semua.filter(function (u) { return u.peran === 'pjgm'; })[0];
   if (!admin) { Logger.log('Belum ada akun admin. Jalankan setup.'); return; }
+  admin.peran = 'pjgm'; admin.prodi = 'JUR';
   var pin = INTI.PIN_AWAL;
   admin.salt = INTI.acak(16); admin.pinHash = INTI.hashPin(admin.salt, pin); admin.wajibGantiPin = true; admin.aktif = true;
   S.penggunaSimpan(admin);
