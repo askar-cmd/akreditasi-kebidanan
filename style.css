@@ -79,7 +79,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 th{font-size:13px;color:var(--muted);font-weight:bold}
 .mini{display:flex;align-items:center;gap:8px}
-.mini .bar{flex:1;height:8px;background:var(--none-bg);border-radius:5px;overflow:hidden;min-width:50px}
+.mini .bar{flex:none;width:110px;height:8px;background:var(--none-bg);border-radius:5px;overflow:hidden;min-width:50px}
 .mini .bar i{display:block;height:100%;background:var(--tosca)}
 .mini span{font-size:13px;color:var(--muted);white-space:nowrap;width:44px;text-align:right}
 td a.k{color:var(--ink);text-decoration:none}
@@ -129,6 +129,7 @@ td a.k:hover{text-decoration:underline}
 .catatan{margin-top:8px;background:var(--fix-bg);border-left:4px solid var(--fix);border-radius:6px;padding:8px 12px;font-size:14.5px}
 .catatan.ok{background:var(--ok-bg);border-left-color:var(--ok)}
 .catatan b{display:block;font-size:13px}
+.daftar-dok .dok{padding-left:20px}
 .kosong-ket{padding:0 16px 14px 64px;font-size:14px;color:var(--muted)}
 .berkas-ikon{display:inline-block;font-size:11px;font-weight:bold;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--muted)}
 

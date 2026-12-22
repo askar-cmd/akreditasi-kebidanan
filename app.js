@@ -103,7 +103,7 @@
         </div>
         <div class="alur">
           <div><b>1. Unggah</b>Dosen, tendik, Kaprodi, dan Pj. Gugus Mutu mengunggah dokumen sesuai kriteria.</div>
-          <div><b>2. Verifikasi</b>Kaprodi dan Pj. Gugus Mutu memeriksa dan memberi catatan.</div>
+          <div><b>2. Verifikasi</b>Kaprodi dan Pj. Gugus Mutu memeriksa; Ketua dan Sekretaris Jurusan dapat memberi catatan.</div>
           <div><b>3. Perbaiki</b>Dokumen yang dikembalikan diperbaiki lalu diunggah ulang.</div>
         </div>
       </section>
@@ -346,7 +346,7 @@
     return `<div class="wrap"><section class="bagian">
       <h2>Menunggu verifikasi</h2>
       <p class="sub">Dokumen ${esc(cakup)} yang menunggu pemeriksaan, paling lama di atas. Dokumen unggahan Anda sendiri diverifikasi oleh verifikator lain.</p>
-      ${a.length ? `<div class="butir"><div class="dok-list" style="border-top:0">${a.map(d => barisDokumen(d, { lokasi: true })).join('')}</div></div>` : '<div class="panel kosong-besar">Tidak ada dokumen yang menunggu verifikasi Anda.</div>'}
+      ${a.length ? `<div class="butir daftar-dok"><div class="dok-list" style="border-top:0">${a.map(d => barisDokumen(d, { lokasi: true })).join('')}</div></div>` : '<div class="panel kosong-besar">Tidak ada dokumen yang menunggu verifikasi Anda.</div>'}
     </section></div>`;
   }
   function vDokumenSaya() {
@@ -356,7 +356,7 @@
     return `<div class="wrap"><section class="bagian">
       <h2>Dokumen yang saya unggah</h2>
       <p class="sub">${a.length} dokumen: ${n('perbaikan')} perlu perbaikan, ${n('menunggu')} menunggu verifikasi, ${n('terverifikasi')} terverifikasi.</p>
-      ${a.length ? `<div class="butir"><div class="dok-list" style="border-top:0">${a.map(d => barisDokumen(d, { lokasi: true })).join('')}</div></div>` : '<div class="panel kosong-besar">Anda belum mengunggah dokumen. Buka Dokumen Prodi lalu tekan Tambah dokumen.</div>'}
+      ${a.length ? `<div class="butir daftar-dok"><div class="dok-list" style="border-top:0">${a.map(d => barisDokumen(d, { lokasi: true })).join('')}</div></div>` : '<div class="panel kosong-besar">Anda belum mengunggah dokumen. Buka Dokumen Prodi lalu tekan Tambah dokumen.</div>'}
     </section></div>`;
   }
 
